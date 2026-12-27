@@ -2,52 +2,52 @@ using Fusion;
 using Fusion.Sockets;
 using System;
 using System.Collections.Generic;
+using System.Net;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+
 namespace FusionTest
 {
     // 씬에 빈 게임오브젝트 생성 후 이 스크립트를 붙입니다.
-    public class FusionTestGameManager : MonoBehaviour, INetworkRunnerCallbacks
+    public class FusionTestGameManager : MonoBehaviour
     {
         public NetworkPrefabRef playerPrefab; // 인스펙터에서 등록해주세요!
-        private NetworkRunner _runner;
 
-        // 테스트용: 화면에 GUI 버튼 만들기
-        private void OnGUI()
+        private void Update()
         {
-            if (_runner == null)
+            if (Input.GetKeyDown(KeyCode.L))
             {
-                if (GUI.Button(new Rect(10, 10, 200, 50), "Start Auto Host/Client"))
-                {
-                    StartGame();
-                }
+                StartGame();
             }
         }
 
         private async void StartGame()
         {
-            _runner = gameObject.AddComponent<NetworkRunner>();
-            _runner.ProvideInput = true;
+            Debug.Log("MatchingState 진입!");
 
-            await _runner.StartGame(new StartGameArgs()
+            //StartGameArgs는 규칙을 정하는 클래스
+            //여기서 네트워크게임의 규칙을 정함
+            var startGameArgs = new StartGameArgs()
             {
                 GameMode = GameMode.AutoHostOrClient,
                 SessionName = "",
                 PlayerCount = 2,
                 Scene = SceneRef.FromIndex(SceneManager.GetActiveScene().buildIndex),
-            });
+            };
+
+            NetworkManager.Instance.StartGame(OnMatchCompleted, OnMatchFailed, startGameArgs);
         }
 
-        // 누군가 방에 들어오면 플레이어 프리팹을 스폰합니다.
-        public void OnPlayerJoined(NetworkRunner runner, PlayerRef player)
+        private void OnMatchCompleted()
         {
-            if (runner.IsServer) // 호스트만 스폰 권한이 있습니다
-            {
-                // (0,0,0) 위치에 플레이어 소환, 해당 플레이어(player)에게 권한(InputAuthority) 부여
-                runner.Spawn(playerPrefab, Vector3.zero, Quaternion.identity, player);
-                Debug.Log($"플레이어 스폰됨: {player}");
-            }
+
         }
+
+        private void OnMatchFailed()
+        {
+
+        }
+
 
         // --- 아래는 필수 구현 인터페이스 (비워둠) ---
         public void OnPlayerLeft(NetworkRunner runner, PlayerRef player) { }
